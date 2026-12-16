@@ -1,0 +1,61 @@
+# Todo el proyecto corre en Docker, así funciona igual en Windows, Mac o Linux.
+#   docker compose build
+#   docker compose run --rm app python -m generator.generate_data --scale 0.2
+#   docker compose run --rm app python -m jobs.bronze_to_silver
+#   docker compose run --rm app python -m jobs.silver_to_gold
+#   docker compose up dashboard         -> http://localhost:8501
+#   docker compose up airflow           -> http://localhost:8080
+#   docker compose --profile s3 up minio -> consola en http://localhost:9001
+
+x-app: &app
+  build: .
+  image: fletelake-app
+  volumes:
+    - ./:/app
+  environment:
+    DATA_ROOT: /app/data
+    SPARK_DRIVER_MEMORY: 2g
+
+services:
+  app:
+    <<: *app
+
+  dashboard:
+    <<: *app
+    command: streamlit run dashboard/app.py --server.port 8501 --server.address 0.0.0.0
+    ports:
+      - "8501:8501"
+
+  airflow:
+    build:
+      context: .
+      dockerfile: dags/Dockerfile.airflow
+    command: standalone
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./:/opt/fletelake
+      - ./dags:/opt/airflow/dags
+    environment:
+      DATA_ROOT: /opt/fletelake/data
+      FLETELAKE_HOME: /opt/fletelake
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+
+  # Opcional: simula S3 en local. Para usarlo, corre los jobs con
+  #   -e DATA_ROOT=s3a://fletelake -e S3_ENDPOINT=http://minio:9000
+  #   -e AWS_ACCESS_KEY_ID=minioadmin -e AWS_SECRET_ACCESS_KEY=minioadmin
+  minio:
+    image: minio/minio:latest
+    profiles: ["s3"]
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes:
+      - minio-data:/data
+
+volumes:
+  minio-data:

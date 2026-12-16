@@ -1,0 +1,4 @@
+-r requirements.txt
+pytest>=8
+chispa>=0.10
+ruff>=0.6
