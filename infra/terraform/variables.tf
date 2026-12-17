@@ -11,6 +11,7 @@ variable "budget_usd" {
 }
 
 variable "alert_email" {
-  description = "Correo que recibe la alerta de presupuesto"
+  description = "Correo que recibe la alerta de presupuesto (vacío = sin alerta)"
   type        = string
+  default     = ""
 }

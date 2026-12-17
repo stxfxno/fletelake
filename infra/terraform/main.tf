@@ -63,11 +63,18 @@ resource "aws_s3_bucket_lifecycle_configuration" "lake" {
 
 # ---------- Código de los jobs ----------
 
+# El zip lleva la carpeta jobs/ adentro para que funcione "from jobs.common import ..."
 data "archive_file" "jobs" {
   type        = "zip"
-  source_dir  = "${path.module}/../../jobs"
   output_path = "${path.module}/build/jobs.zip"
-  excludes    = ["__pycache__", "**/__pycache__"]
+
+  dynamic "source" {
+    for_each = fileset("${path.module}/../../jobs", "**/*.py")
+    content {
+      content  = file("${path.module}/../../jobs/${source.value}")
+      filename = "jobs/${source.value}"
+    }
+  }
 }
 
 resource "aws_s3_object" "jobs_zip" {
@@ -182,6 +189,8 @@ resource "aws_athena_workgroup" "this" {
 # ---------- Alerta de presupuesto ----------
 
 resource "aws_budgets_budget" "monthly" {
+  count = var.alert_email == "" ? 0 : 1 # sin correo no se crea la alerta
+
   name         = "fletelake-mensual"
   budget_type  = "COST"
   limit_amount = var.budget_usd
