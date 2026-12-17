@@ -72,7 +72,17 @@ El combustible se deriva de los km reales de cada camión (rendimiento de 5.5 a 
 | Cuarentena | 5% (rutas) a 16% (gastos) |
 | Alertas de rendimiento | 5 de 552 meses-camión |
 | Tests | 9, todos en verde |
-| Costo en AWS | _completar tras el despliegue_ |
+| Docker | Imagen construida y los 9 tests en verde dentro del contenedor; pipeline y dashboard probados |
+
+### Corrida en AWS (us-east-2, 16 dic 2026, 93,422 filas)
+
+| Paso | Resultado |
+| --- | --- |
+| Glue `bronze-to-silver` | SUCCEEDED en 124 s (248 DPU-s) |
+| Glue `silver-to-gold` | SUCCEEDED en 163 s (326 DPU-s) |
+| Crawler | 5 tablas en `fletelake_gold` |
+| Athena (rutas más caras por km) | 17.9 KB escaneados en 0.8 s |
+| Costo total | ~US$0.07 en créditos del plan gratuito (574 DPU-s de Glue) |
 
 La cuarentena de gastos es alta porque los errores se propagan: si se descarta un camión por placa duplicada, también se descartan sus viajes y los gastos de esos viajes.
 
