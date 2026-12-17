@@ -1,0 +1,4 @@
+# Copia este archivo como terraform.tfvars (no lo subas a GitHub)
+alert_email = "tu-correo@ejemplo.com"
+budget_usd  = "5"
+region      = "us-east-1"
